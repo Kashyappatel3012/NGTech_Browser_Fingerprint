@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser Fingerprint Collector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .fingerprint-display {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 30px;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .fingerprint-label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .fingerprint-value {
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+            word-break: break-all;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        .copy-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .copy-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .copy-button:active {
+            transform: translateY(0);
+        }
+
+        .copy-button.copied {
+            background: #28a745;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: left;
+            border-radius: 5px;
+        }
+
+        .info-box p {
+            color: #333;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 5px 0;
+        }
+
+        .info-box strong {
+            color: #2196F3;
+        }
+
+        .loading {
+            color: #999;
+            font-style: italic;
+        }
+
+        .success-message {
+            color: #28a745;
+            font-weight: bold;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: left;
+            border-radius: 5px;
+        }
+
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .instructions ol {
+            color: #856404;
+            padding-left: 20px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Browser Fingerprint Collector</h1>
+        <p class="subtitle">Generate your unique browser fingerprint</p>
+
+        <div class="fingerprint-display">
+            <div class="fingerprint-label">Your Browser Fingerprint</div>
+            <div class="fingerprint-value" id="fingerprintValue">
+                <span class="loading">Calculating fingerprint...</span>
+            </div>
+            <button class="copy-button" id="copyButton" onclick="copyFingerprint()">
+                📋 Copy Fingerprint
+            </button>
+            <div class="success-message" id="successMessage">✓ Copied to clipboard!</div>
+        </div>
+
+        <div class="info-box">
+            <p><strong>What is a Browser Fingerprint?</strong></p>
+            <p>A browser fingerprint is a unique identifier generated based on your browser's characteristics such as screen resolution, installed fonts, timezone, and other browser-specific attributes.</p>
+        </div>
+
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ol>
+                <li>Your browser fingerprint is displayed above</li>
+                <li>Click the "Copy Fingerprint" button to copy it</li>
+                <li>Send the fingerprint to the administrator</li>
+                <li>The fingerprint will be used to secure your account access</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- CryptoJS Library for MD5 hashing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+    <script>
+        // Browser Fingerprinting Function
+        function getBrowserFingerprint() {
+            const components = [];
+            
+            // User Agent
+            components.push(navigator.userAgent || '');
+            
+            // Screen Resolution
+            components.push(`${screen.width}x${screen.height}x${screen.colorDepth}`);
+            
+            // Timezone
+            components.push(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+            components.push(new Date().getTimezoneOffset().toString());
+            
+            // Language
+            components.push(navigator.language || '');
+            components.push((navigator.languages || []).join(','));
+            
+            // Platform
+            components.push(navigator.platform || '');
+            
+            // Hardware Concurrency
+            components.push(navigator.hardwareConcurrency?.toString() || '');
+            
+            // Device Memory (if available)
+            components.push(navigator.deviceMemory?.toString() || '');
+            
+            // Canvas Fingerprint
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 200;
+                canvas.height = 50;
+                ctx.textBaseline = 'top';
+                ctx.font = '14px Arial';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillStyle = '#f60';
+                ctx.fillRect(125, 1, 62, 20);
+                ctx.fillStyle = '#069';
+                ctx.fillText('Browser fingerprint', 2, 15);
+                ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
+                ctx.fillText('Browser fingerprint', 4, 17);
+                components.push(canvas.toDataURL());
+            } catch (e) {
+                components.push('canvas-error');
+            }
+            
+            // WebGL Fingerprint
+            try {
+                const gl = document.createElement('canvas').getContext('webgl') || 
+                          document.createElement('canvas').getContext('experimental-webgl');
+                if (gl) {
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (debugInfo) {
+                        components.push(gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL));
+                        components.push(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL));
+                    }
+                }
+            } catch (e) {
+                components.push('webgl-error');
+            }
+            
+            // Audio Context Fingerprint
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const analyser = audioContext.createAnalyser();
+                const gainNode = audioContext.createGain();
+                const scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+                
+                gainNode.gain.value = 0;
+                oscillator.connect(analyser);
+                analyser.connect(scriptProcessor);
+                scriptProcessor.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.start(0);
+                
+                const fingerprint = analyser.frequencyData.length.toString();
+                oscillator.stop();
+                audioContext.close();
+                components.push(fingerprint);
+            } catch (e) {
+                components.push('audio-error');
+            }
+            
+            // Combine all components and create hash
+            const fingerprintString = components.join('|');
+            
+            // Generate MD5 hash (same as main application for consistency)
+            if (typeof CryptoJS !== 'undefined') {
+                return CryptoJS.MD5(fingerprintString).toString();
+            } else {
+                // Fallback: simple hash if CryptoJS is not available
+                let hash = 0;
+                for (let i = 0; i < fingerprintString.length; i++) {
+                    const char = fingerprintString.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash; // Convert to 32bit integer
+                }
+                return Math.abs(hash).toString(16).padStart(32, '0');
+            }
+        }
+
+        // Display browser fingerprint
+        function displayBrowserFingerprint() {
+            const fingerprintElement = document.getElementById('fingerprintValue');
+            if (fingerprintElement) {
+                try {
+                    const fingerprint = getBrowserFingerprint();
+                    fingerprintElement.innerHTML = fingerprint;
+                    fingerprintElement.style.color = '#667eea';
+                } catch (error) {
+                    fingerprintElement.innerHTML = 'Error generating fingerprint';
+                    fingerprintElement.style.color = '#dc3545';
+                }
+            }
+        }
+
+        // Copy fingerprint to clipboard
+        function copyFingerprint() {
+            const fingerprintElement = document.getElementById('fingerprintValue');
+            const fingerprint = fingerprintElement.textContent.trim();
+            const copyButton = document.getElementById('copyButton');
+            const successMessage = document.getElementById('successMessage');
+            
+            if (!fingerprint || fingerprint === 'Calculating fingerprint...' || fingerprint === 'Error generating fingerprint') {
+                alert('Please wait for the fingerprint to be generated.');
+                return;
+            }
+
+            // Use Clipboard API if available
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fingerprint).then(function() {
+                    // Show success message
+                    copyButton.textContent = '✓ Copied!';
+                    copyButton.classList.add('copied');
+                    successMessage.classList.add('show');
+                    
+                    // Reset button after 2 seconds
+                    setTimeout(function() {
+                        copyButton.textContent = '📋 Copy Fingerprint';
+                        copyButton.classList.remove('copied');
+                        successMessage.classList.remove('show');
+                    }, 2000);
+                }).catch(function(err) {
+                    // Fallback to manual copy
+                    fallbackCopy(fingerprint);
+                });
+            } else {
+                // Fallback for older browsers
+                fallbackCopy(fingerprint);
+            }
+        }
+
+        // Fallback copy method for older browsers
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            textArea.style.top = '-999999px';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    const copyButton = document.getElementById('copyButton');
+                    const successMessage = document.getElementById('successMessage');
+                    copyButton.textContent = '✓ Copied!';
+                    copyButton.classList.add('copied');
+                    successMessage.classList.add('show');
+                    
+                    setTimeout(function() {
+                        copyButton.textContent = '📋 Copy Fingerprint';
+                        copyButton.classList.remove('copied');
+                        successMessage.classList.remove('show');
+                    }, 2000);
+                } else {
+                    alert('Failed to copy. Please manually select and copy the fingerprint.');
+                }
+            } catch (err) {
+                alert('Failed to copy. Please manually select and copy the fingerprint.');
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // Generate and display fingerprint when page loads
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', displayBrowserFingerprint);
+        } else {
+            displayBrowserFingerprint();
+        }
+    </script>
+</body>
+</html>
+
